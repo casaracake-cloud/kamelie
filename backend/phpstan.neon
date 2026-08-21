@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+
+    # Level 9 is the highest level
+    level: 9
+
+    ignoreErrors:
+        # Aquí ignoraremos errores específicos si lo consideramos aceptable por diseño.
+
+    excludePaths:
+        - ./*/*/FileToBeExcluded.php
