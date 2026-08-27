@@ -34,7 +34,7 @@ class CreateProductRequest extends FormRequest
             'type' => ['required', 'string', 'in:physical,service'],
             'product_type' => ['nullable', 'string', 'in:RawMaterial,SemiFinished,FinishedGood'],
             'base_price' => ['nullable', 'numeric', 'min:0'],
-            'image_url' => ['nullable', 'url', 'max:2048'],
+            'image_url' => ['nullable', 'image', 'max:4096'],
         ];
     }
 

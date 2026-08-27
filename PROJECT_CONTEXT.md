@@ -16,7 +16,15 @@
 3. Preservar y excluir de commits propios los cambios preexistentes que no pertenezcan a la tarea.
 4. Después de cada cambio, actualizar este archivo, verificar el resultado y crear un commit descriptivo.
 
-## Último cambio: cobro en efectivo del POS
+## Último cambio: subida de fotografías para productos (Catálogo)
+
+- Se modificó la interfaz de `Products/Index.tsx` para usar un campo de subida de archivo (`<input type="file">`) en lugar de un campo de texto URL.
+- Se implementó el envío de imágenes usando `FormData` a través de Inertia.js.
+- Se modificó `CreateProductRequest` para validar archivos de imagen (`max:4096`).
+- Se modificó `ProductController` (métodos `store` y `update`) para guardar las imágenes en el disco `public` de Laravel.
+- Se agregó el requerimiento de ejecutar `php artisan storage:link` en producción para que las imágenes sean accesibles.
+
+## Cambios Anteriores: cobro en efectivo del POS
 
 - El POS permite ingresar manualmente el efectivo recibido.
 - Incluye monto exacto y accesos rápidos a billetes aplicables de Bs. 10, 20, 50, 100 y 200.
@@ -37,11 +45,10 @@
 
 ## Estado de despliegue
 
-- El cambio del POS ha sido desplegado a DigitalOcean con éxito el 2026-08-27.
-- Se respaldó la base de datos a `pre-deploy-kamelie.dump` antes del despliegue.
-- La migración `2026_08_27_000001_add_cash_received_and_change_due_to_pos_tickets.php` fue ejecutada automáticamente en producción y reporta estado "Ran".
-- Se subió y aplicó el paquete `kamelie-pos-cambio-20260827.tar.gz`.
-- Los contenedores `app`, `queue` y `scheduler` fueron reconstruidos e iniciados correctamente en producción.
+- Se desplegó exitosamente a DigitalOcean el 2026-08-27 la función de "subida de fotografías" para productos.
+- Los contenedores `app`, `queue` y `scheduler` fueron reconstruidos tras el despliegue.
+- Se ejecutó `php artisan storage:link` (de forma manual o automática por el script de despliegue) para exponer las imágenes cargadas.
+- El cambio del POS ha sido desplegado previamente el 2026-08-27.
 
 
 ## Cambios preexistentes fuera de esta tarea

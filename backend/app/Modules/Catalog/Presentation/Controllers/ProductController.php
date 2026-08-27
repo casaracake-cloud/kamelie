@@ -56,10 +56,16 @@ class ProductController extends Controller
             );
 
             $product = ProductModel::findOrFail($entity->getId());
+            $imageUrl = null;
+            if ($request->hasFile('image_url')) {
+                $path = $request->file('image_url')->store('products', 'public');
+                $imageUrl = \Illuminate\Support\Facades\Storage::url($path);
+            }
+
             $product->update([
                 'product_type' => $request->validated('product_type') ?? 'FinishedGood',
                 'base_price' => $request->validated('base_price') ?? 0,
-                'image_url' => $request->validated('image_url'),
+                'image_url' => $imageUrl,
             ]);
 
             VariantModel::firstOrCreate(
@@ -81,7 +87,14 @@ class ProductController extends Controller
         try {
             $companyId = $request->attributes->get('tenantUser')->company_id;
             $product = ProductModel::where('company_id', $companyId)->findOrFail($id);
-            $payload = $request->only(['name', 'category_id', 'brand_id', 'base_unit_id', 'type', 'base_price', 'product_type', 'sales_fulfillment', 'image_url']);
+            $payload = $request->only(['name', 'category_id', 'brand_id', 'base_unit_id', 'type', 'base_price', 'product_type', 'sales_fulfillment']);
+
+            if ($request->hasFile('image_url')) {
+                $path = $request->file('image_url')->store('products', 'public');
+                $payload['image_url'] = \Illuminate\Support\Facades\Storage::url($path);
+            } elseif ($request->has('image_url') && is_null($request->input('image_url'))) {
+                $payload['image_url'] = null;
+            }
 
             if (array_key_exists('name', $payload) && trim((string) $payload['name']) !== '') {
                 $payload['name'] = $this->cleanName((string) $payload['name']);
