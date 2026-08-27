@@ -37,10 +37,12 @@
 
 ## Estado de despliegue
 
-- El cambio del POS no ha sido desplegado a DigitalOcean.
-- No se ejecutó ninguna migración ni se modificaron datos de producción.
-- Existe un paquete local de despliegue excluido de Git: `kamelie-pos-cambio-20260827.tar.gz`.
-- Antes de un despliegue autorizado se debe respaldar, subir el paquete, reconstruir la imagen, ejecutar las pruebas/migración y verificar la salud de los contenedores.
+- El cambio del POS ha sido desplegado a DigitalOcean con éxito el 2026-08-27.
+- Se respaldó la base de datos a `pre-deploy-kamelie.dump` antes del despliegue.
+- La migración `2026_08_27_000001_add_cash_received_and_change_due_to_pos_tickets.php` fue ejecutada automáticamente en producción y reporta estado "Ran".
+- Se subió y aplicó el paquete `kamelie-pos-cambio-20260827.tar.gz`.
+- Los contenedores `app`, `queue` y `scheduler` fueron reconstruidos e iniciados correctamente en producción.
+
 
 ## Cambios preexistentes fuera de esta tarea
 
