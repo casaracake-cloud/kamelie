@@ -35,4 +35,16 @@ class CategoryController extends Controller
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
+
+    public function update(\Illuminate\Http\Request $request, $id): JsonResponse
+    {
+        $request->validate(['name' => 'required|string|max:255']);
+        try {
+            $category = \App\Modules\Catalog\Infrastructure\Models\CategoryModel::findOrFail($id);
+            $category->update(['name' => $request->name]);
+            return response()->json(['message' => 'Categoría actualizada exitosamente.']);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
 }

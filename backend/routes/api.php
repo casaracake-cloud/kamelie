@@ -80,6 +80,7 @@ Route::middleware('auth:sanctum')->prefix('v1')->group(function () {
     Route::get('/price-lists', [\App\Modules\Catalog\Presentation\Controllers\PriceListController::class, 'index'])->middleware('permission:catalog.view');
 
     Route::post('/categories', [\App\Modules\Catalog\Presentation\Controllers\CategoryController::class, 'store'])->middleware('permission:catalog.manage');
+    Route::put('/categories/{id}', [\App\Modules\Catalog\Presentation\Controllers\CategoryController::class, 'update'])->middleware('permission:catalog.manage');
     Route::post('/brands', [\App\Modules\Catalog\Presentation\Controllers\BrandController::class, 'store'])->middleware('permission:catalog.manage');
     Route::put('/brands/{id}', [\App\Modules\Catalog\Presentation\Controllers\BrandController::class, 'update'])->middleware('permission:catalog.manage');
     Route::post('/units', [\App\Modules\Catalog\Presentation\Controllers\UnitController::class, 'store'])->middleware('permission:catalog.manage');

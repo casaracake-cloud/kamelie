@@ -691,22 +691,28 @@ export default function PosTerminal() {
                         <div className="mb-6 flex items-center gap-3">
                             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><BadgePlus size={23} /></span>
                             <div>
-                                <h2 className="text-xl font-black text-gray-900">Venta extra</h2>
-                                <p className="text-sm text-gray-500">Para velas, jugos u otro imprevisto.</p>
+                                <h2 className="text-xl font-black text-gray-900">Producto manual</h2>
+                                <p className="text-sm text-gray-500">Agrega cualquier producto que no esté en el catálogo o sin stock.</p>
                             </div>
                         </div>
                         <div className="space-y-4">
-                            <label className="block text-sm font-bold text-gray-700">Descripción
-                                <input value={extraItemName} onChange={e => setExtraItemName(e.target.value)} placeholder="Ej. Velas de cumpleaños" autoFocus className="mt-1.5 w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100" />
+                            <label className="block text-sm font-bold text-gray-700">Descripción del producto
+                                <input value={extraItemName} onChange={e => setExtraItemName(e.target.value)} placeholder="Ej. Torta personalizada, Velas, Jugo" autoFocus className="mt-1.5 w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100" />
                             </label>
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block text-sm font-bold text-gray-700">Precio (Bs.)
-                                    <input type="number" min="0.01" step="0.01" value={extraItemPrice} onChange={e => setExtraItemPrice(e.target.value)} placeholder="Ej. 8" className="mt-1.5 w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100" />
+                                    <input type="number" min="0.01" step="0.01" value={extraItemPrice} onChange={e => setExtraItemPrice(e.target.value)} placeholder="Ej. 50.00" className="mt-1.5 w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100" />
                                 </label>
                                 <label className="block text-sm font-bold text-gray-700">Cantidad
                                     <input type="number" min="1" step="1" value={extraItemQuantity} onChange={e => setExtraItemQuantity(e.target.value)} className="mt-1.5 w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100" />
                                 </label>
                             </div>
+                            {extraItemName && extraItemPrice && Number(extraItemPrice) > 0 && (
+                                <div className="rounded-xl bg-violet-50 border border-violet-200 px-4 py-3 flex justify-between items-center">
+                                    <span className="text-sm font-bold text-violet-700">{extraItemName} x{extraItemQuantity}</span>
+                                    <span className="text-lg font-black text-violet-900">Bs. {(Number(extraItemPrice) * Number(extraItemQuantity || 1)).toFixed(2)}</span>
+                                </div>
+                            )}
                         </div>
                         <div className="mt-7 flex justify-end gap-3">
                             <button onClick={() => setShowExtraItemModal(false)} className="rounded-xl px-4 py-3 font-bold text-gray-600 hover:bg-gray-100">Cancelar</button>
@@ -715,6 +721,7 @@ export default function PosTerminal() {
                     </div>
                 </div>
             )}
+
             {/* Advanced Checkout Modal */}
             {showCheckoutModal && (
                 <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -903,19 +910,32 @@ export default function PosTerminal() {
                                     ))}
                                 </div>
 
-                                <div id="cash-payment-help" aria-live="polite" className="mt-4 grid grid-cols-2 gap-3">
-                                    <div className="rounded-xl bg-white p-3">
-                                        <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Recibido</p>
-                                        <p className="mt-1 text-lg font-black text-gray-900">
-                                            {hasValidCashReceived ? `Bs. ${cashReceivedAmount.toFixed(2)}` : '—'}
-                                        </p>
+                                <div id="cash-payment-help" aria-live="polite" className="mt-4 space-y-3">
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="rounded-xl bg-white p-3 border border-green-200">
+                                            <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Recibido</p>
+                                            <p className="mt-1 text-lg font-black text-gray-900">
+                                                {hasValidCashReceived ? `Bs. ${cashReceivedAmount.toFixed(2)}` : '—'}
+                                            </p>
+                                        </div>
+                                        <div className="rounded-xl bg-white p-3 border border-green-200">
+                                            <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Total a Pagar</p>
+                                            <p className="mt-1 text-lg font-black text-gray-900">Bs. {cartTotal.toFixed(2)}</p>
+                                        </div>
                                     </div>
-                                    <div className={`rounded-xl p-3 ${hasValidCashReceived && !cashPaymentIncomplete ? 'bg-green-700 text-white' : 'bg-white'}`}>
-                                        <p className={`text-xs font-bold uppercase tracking-wide ${hasValidCashReceived && !cashPaymentIncomplete ? 'text-green-100' : 'text-gray-500'}`}>Cambio</p>
-                                        <p className="mt-1 text-2xl font-black">
-                                            Bs. {cashChange.toFixed(2)}
-                                        </p>
-                                    </div>
+
+                                    {/* CAMBIO - Prominente */}
+                                    {hasValidCashReceived && !cashPaymentIncomplete && (
+                                        <div className="rounded-2xl bg-green-600 p-5 text-center shadow-lg">
+                                            <p className="text-sm font-bold uppercase tracking-widest text-green-100 mb-1">💵 CAMBIO A DEVOLVER</p>
+                                            <p className="text-5xl font-black text-white tracking-tight">
+                                                Bs. {cashChange.toFixed(2)}
+                                            </p>
+                                            {cashChange === 0 && (
+                                                <p className="text-green-200 text-sm mt-1">Pago exacto ✓</p>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
 
                                 {cashPaymentIncomplete && (
@@ -927,6 +947,7 @@ export default function PosTerminal() {
                                                 : 'Ingresa el monto recibido para calcular el cambio.'}
                                     </p>
                                 )}
+
                             </div>
                         )}
 
