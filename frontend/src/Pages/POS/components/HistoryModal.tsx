@@ -15,6 +15,8 @@ interface Ticket {
     ticket_number: string;
     total_amount: string;
     payment_method: string;
+    cash_received?: string | null;
+    change_due?: string | null;
     status: string;
     sales_channel: string;
     created_at: string;
@@ -171,6 +173,18 @@ export default function HistoryModal({ onClose, onEditTicket }: HistoryModalProp
                                         <span>Total pagado</span>
                                         <span>Bs. {parseFloat(selectedTicket.total_amount).toFixed(2)}</span>
                                     </div>
+                                    {selectedTicket.payment_method === 'Cash' && selectedTicket.cash_received != null && (
+                                        <>
+                                            <div className="flex justify-between text-gray-600">
+                                                <span>Efectivo recibido</span>
+                                                <span>Bs. {parseFloat(selectedTicket.cash_received).toFixed(2)}</span>
+                                            </div>
+                                            <div className="flex justify-between rounded-lg bg-green-50 px-3 py-2 font-bold text-green-800">
+                                                <span>Cambio entregado</span>
+                                                <span>Bs. {parseFloat(selectedTicket.change_due || '0').toFixed(2)}</span>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                             </div>
                             

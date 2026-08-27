@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ShoppingCart, LogOut, Search, Plus, Minus, X, Check, DollarSign, Wallet, Store, Bike, Smartphone, MonitorSmartphone, QrCode, CreditCard, Banknote, ReceiptText, History, UserRound, ClipboardList, PackagePlus, ChevronDown, BadgePlus } from 'lucide-react';
+import { ShoppingCart, LogOut, Search, Plus, Minus, X, Check, DollarSign, Wallet, Store, Bike, Smartphone, MonitorSmartphone, QrCode, CreditCard, Banknote, ReceiptText, History, UserRound, ClipboardList, PackagePlus, ChevronDown, BadgePlus, Gift } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import HistoryModal from './components/HistoryModal';
@@ -71,6 +71,8 @@ export default function PosTerminal() {
     const [salesChannel, setSalesChannel] = useState('Store');
     const [advertisingSource, setAdvertisingSource] = useState('Ninguna');
     const [paymentMethod, setPaymentMethod] = useState('Cash');
+    const [isSubmittingCheckout, setIsSubmittingCheckout] = useState(false);
+    const [cashReceived, setCashReceived] = useState('');
     const [mixedCashAmount, setMixedCashAmount] = useState('');
     const [mixedQrAmount, setMixedQrAmount] = useState('');
 
@@ -158,7 +160,7 @@ export default function PosTerminal() {
         { product_id: 'prod-1', variant_id: 'var-1', name: 'Pan Marraqueta', price: 0.50, sku: 'MARR' },
         { product_id: 'prod-2', variant_id: 'var-2', name: 'Empanada de Queso', price: 5.00, sku: 'EMP-Q' },
         { product_id: 'prod-3', variant_id: 'var-3', name: 'Torta de Chocolate', price: 12.00, sku: 'TORT-CHOC' },
-        { product_id: 'prod-4', variant_id: 'var-4', name: 'CafÃƒÂ© Americano', price: 8.00, sku: 'CAF-AMER' }
+        { product_id: 'prod-4', variant_id: 'var-4', name: 'Café Americano', price: 8.00, sku: 'CAF-AMER' }
     ];
 
     const fetchProducts = async () => {
@@ -326,15 +328,30 @@ export default function PosTerminal() {
     };
 
     const cartTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const cashReceivedAmount = Number.parseFloat(cashReceived);
+    const hasValidCashReceived = cashReceived.trim() !== '' && Number.isFinite(cashReceivedAmount) && cashReceivedAmount >= 0;
+    const cashChange = hasValidCashReceived ? Math.max(0, cashReceivedAmount - cartTotal) : 0;
+    const cashPaymentIncomplete = paymentMethod === 'Cash' && (!hasValidCashReceived || cashReceivedAmount + 0.001 < cartTotal);
+    const showCashPaymentError = paymentMethod === 'Cash'
+        && cashReceived.trim() !== ''
+        && (!hasValidCashReceived || cashReceivedAmount + 0.001 < cartTotal);
+    const suggestedBills = [10, 20, 50, 100, 200]
+        .filter(amount => amount >= cartTotal && Math.abs(amount - cartTotal) > 0.001);
 
     const submitCheckout = async () => {
-        if (!activeSession) return;
+        if (!activeSession || isSubmittingCheckout) return;
+        if (cashPaymentIncomplete) {
+            alert('El efectivo recibido debe ser igual o mayor al total de la venta.');
+            return;
+        }
+        setIsSubmittingCheckout(true);
         try {
             const payload = {
                 session_id: activeSession.id,
                 sales_channel: salesChannel,
                 advertising_source: advertisingSource,
                 payment_method: paymentMethod,
+                cash_received: paymentMethod === 'Cash' ? cashReceivedAmount : null,
                 mixed_cash_amount: mixedCashAmount ? parseFloat(mixedCashAmount) : 0,
                 mixed_qr_amount: mixedQrAmount ? parseFloat(mixedQrAmount) : 0,
                 customer_id: selectedCustomer?.id ?? null,
@@ -357,10 +374,12 @@ export default function PosTerminal() {
             }
             
             setSuccessTicketData({
-                message: editingTicket ? 'Items agregados con ÃƒÂ©xito' : 'Ã‚Â¡Venta realizada con ÃƒÂ©xito!',
+                message: editingTicket ? 'Ítems agregados con éxito' : '¡Venta realizada con éxito!',
                 ticket_id: res.data.ticket_id,
                 total: cartTotal,
                 payment_method: paymentMethod,
+                cash_received: paymentMethod === 'Cash' ? Number(res.data.cash_received ?? cashReceivedAmount) : null,
+                change_due: paymentMethod === 'Cash' ? Number(res.data.change_due ?? cashChange) : 0,
                 editing: !!editingTicket
             });
             setShowSuccessModal(true);
@@ -373,6 +392,7 @@ export default function PosTerminal() {
             setSalesChannel('Store');
             setPaymentMethod('Cash');
             setAdvertisingSource('Ninguna');
+            setCashReceived('');
             setMixedCashAmount('');
             setMixedQrAmount('');
             clearCustomer();
@@ -382,7 +402,9 @@ export default function PosTerminal() {
             const apiMessage = axios.isAxiosError(error) ? error.response?.data?.message : null;
             alert(apiMessage && apiMessage !== 'Server Error'
                 ? apiMessage
-                : 'No se pudo cobrar. Verifica que el producto tenga stock disponible e intÃƒÂ©ntalo otra vez.');
+                : 'No se pudo cobrar. Verifica que el producto tenga stock disponible e inténtalo otra vez.');
+        } finally {
+            setIsSubmittingCheckout(false);
         }
     };
 
@@ -500,7 +522,7 @@ export default function PosTerminal() {
                                 <div className="my-2 border-t border-gray-100" />
                                 <Link href="/logout" method="post" as="button" className="flex w-full items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 hover:bg-red-50" role="menuitem">
                                     <LogOut size={17} />
-                                    Cerrar sesiÃƒÂ³n
+                                    Cerrar sesión
                                 </Link>
                             </div>
                         )}
@@ -513,12 +535,12 @@ export default function PosTerminal() {
                 {/* Left Side: Products Grid */}
                 <div className="relative flex min-h-[54vh] flex-1 flex-col overflow-hidden bg-gray-50 p-3 pb-28 sm:p-6 lg:min-h-0 lg:pb-6">
                     
-                    {/* Banner EdiciÃƒÂ³n */}
+                    {/* Banner Edición */}
                     {editingTicket && (
                         <div className="absolute top-0 left-0 right-0 bg-blue-600 text-white text-center py-2 font-bold text-sm shadow-md z-20 flex justify-center items-center gap-4 animate-in slide-in-from-top-full">
                             <span>Agregando productos al Ticket: {editingTicket.ticket_number}</span>
                             <button onClick={() => setEditingTicket(null)} className="bg-white/20 hover:bg-white/30 px-3 py-1 rounded-full text-xs transition-colors">
-                                Cancelar EdiciÃƒÂ³n
+                                Cancelar Edición
                             </button>
                         </div>
                     )}
@@ -527,7 +549,7 @@ export default function PosTerminal() {
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
                         <input 
                             type="text" 
-                            placeholder="Buscar producto por nombre o cÃƒÂ³digo..." 
+                            placeholder="Buscar producto por nombre o código..."
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
                             className="w-full rounded-2xl border-none py-3 pl-12 pr-4 text-base shadow-sm outline-none transition-all focus:ring-4 focus:ring-black/5 sm:py-4 sm:text-lg"
@@ -591,7 +613,7 @@ export default function PosTerminal() {
                         {cart.length === 0 ? (
                             <div className="h-full flex flex-col items-center justify-center text-gray-400">
                                 <ShoppingCart size={48} className="mb-4 opacity-20" />
-                                <p>El ticket estÃƒÂ¡ vacÃƒÂ­o</p>
+                                <p>El ticket está vacío</p>
                             </div>
                         ) : (
                             cart.map(item => (
@@ -703,10 +725,11 @@ export default function PosTerminal() {
                         
                         <h2 className="text-3xl font-black text-gray-900 mb-6">Detalles de la Venta</h2>
                         
-                        {/* 0. Cliente y Puntos (FidelizaciÃƒÂ³n) */}
+                        {/* 0. Cliente y Puntos (Fidelización) */}
                         <div className="mb-6 bg-purple-50 p-4 rounded-xl border border-purple-100">
                             <h3 className="text-sm font-bold text-purple-900 uppercase tracking-wider mb-3 flex items-center gap-2">
-                                Ã°Å¸Å½Â FidelizaciÃƒÂ³n y Puntos Kamelie
+                                <Gift size={18} aria-hidden="true" />
+                                Fidelización y Puntos Kamelie
                             </h3>
                             <div className="flex flex-col gap-3">
                                 <div className="relative">
@@ -721,7 +744,7 @@ export default function PosTerminal() {
                                                 setCustomerSearch(e.target.value);
                                                 setSelectedCustomer(null);
                                             }}
-                                            placeholder="Nombre, correo, telÃƒÂ©fono, CI o cÃƒÂ³digo"
+                                            placeholder="Nombre, correo, teléfono, CI o código"
                                             autoComplete="off"
                                             className="w-full py-2 pl-9 pr-10 rounded-lg border-purple-200 focus:ring-purple-500"
                                         />
@@ -788,20 +811,25 @@ export default function PosTerminal() {
                         {/* 2. Publicidad (Solo Tienda) */}
                         {salesChannel === 'Store' && (
                             <div className="mb-6">
-                                <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">2. Ã‚Â¿CÃƒÂ³mo nos conociÃƒÂ³? (Opcional)</h3>
+                                <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">2. ¿Cómo nos conoció? (Opcional)</h3>
                                 <div className="grid grid-cols-4 gap-2">
-                                    {['Ninguna', 'Facebook', 'TikTok', 'Recomendacion'].map(src => (
-                                        <button key={src} onClick={() => setAdvertisingSource(src)} className={`p-2 rounded-lg border-2 text-sm font-medium transition-all ${advertisingSource === src ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-100 text-gray-500 hover:bg-gray-50'}`}>
-                                            {src}
+                                    {[
+                                        { value: 'Ninguna', label: 'Ninguna' },
+                                        { value: 'Facebook', label: 'Facebook' },
+                                        { value: 'TikTok', label: 'TikTok' },
+                                        { value: 'Recomendacion', label: 'Recomendación' },
+                                    ].map(source => (
+                                        <button key={source.value} onClick={() => setAdvertisingSource(source.value)} className={`p-2 rounded-lg border-2 text-sm font-medium transition-all ${advertisingSource === source.value ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-100 text-gray-500 hover:bg-gray-50'}`}>
+                                            {source.label}
                                         </button>
                                     ))}
                                 </div>
                             </div>
                         )}
 
-                        {/* 3. MÃƒÂ©todo de Pago */}
+                        {/* 3. Método de Pago */}
                         <div className="mb-6">
-                            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">3. MÃƒÂ©todo de Pago</h3>
+                            <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">3. Método de Pago</h3>
                             <div className="grid grid-cols-4 gap-3">
                                 <button onClick={() => setPaymentMethod('Cash')} className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 transition-all ${paymentMethod === 'Cash' ? 'border-green-500 bg-green-50' : 'border-gray-100 hover:border-gray-200'}`}>
                                     <Banknote size={24} className={paymentMethod === 'Cash' ? 'text-green-600' : 'text-gray-400'} />
@@ -821,6 +849,86 @@ export default function PosTerminal() {
                                 </button>
                             </div>
                         </div>
+
+                        {paymentMethod === 'Cash' && (
+                            <div className="mb-6 rounded-2xl border border-green-200 bg-green-50 p-4">
+                                <div className="mb-3 flex items-center justify-between gap-3">
+                                    <div>
+                                        <h4 className="font-bold text-green-950">Cobro en efectivo</h4>
+                                        <p className="text-sm text-green-800">Indica con cuánto paga el cliente.</p>
+                                    </div>
+                                    <span className="rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-green-800 shadow-sm">
+                                        Total Bs. {cartTotal.toFixed(2)}
+                                    </span>
+                                </div>
+
+                                <label htmlFor="cash-received" className="block text-sm font-bold text-green-900">
+                                    Efectivo recibido (Bs.)
+                                </label>
+                                <div className="relative mt-1.5">
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-green-700">Bs.</span>
+                                    <input
+                                        id="cash-received"
+                                        type="number"
+                                        inputMode="decimal"
+                                        min={cartTotal}
+                                        step="0.01"
+                                        value={cashReceived}
+                                        onChange={event => setCashReceived(event.target.value)}
+                                        placeholder="Ej. 50.00"
+                                        autoFocus
+                                        aria-invalid={showCashPaymentError}
+                                        aria-describedby="cash-payment-help"
+                                        className={`min-h-[52px] w-full rounded-xl border-2 bg-white py-3 pl-12 pr-4 text-2xl font-black outline-none transition-colors ${showCashPaymentError ? 'border-amber-400 focus:border-amber-500' : 'border-green-300 focus:border-green-600'}`}
+                                    />
+                                </div>
+
+                                <div className="mt-3 flex flex-wrap gap-2" aria-label="Montos rápidos">
+                                    <button
+                                        type="button"
+                                        onClick={() => setCashReceived(cartTotal.toFixed(2))}
+                                        className="min-h-[44px] rounded-xl border border-green-300 bg-white px-4 py-2 text-sm font-bold text-green-800 hover:bg-green-100"
+                                    >
+                                        Monto exacto
+                                    </button>
+                                    {suggestedBills.map(amount => (
+                                        <button
+                                            key={amount}
+                                            type="button"
+                                            onClick={() => setCashReceived(amount.toFixed(2))}
+                                            className="min-h-[44px] min-w-[64px] rounded-xl border border-green-300 bg-white px-4 py-2 text-sm font-bold text-green-800 hover:bg-green-100"
+                                        >
+                                            Bs. {amount}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div id="cash-payment-help" aria-live="polite" className="mt-4 grid grid-cols-2 gap-3">
+                                    <div className="rounded-xl bg-white p-3">
+                                        <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Recibido</p>
+                                        <p className="mt-1 text-lg font-black text-gray-900">
+                                            {hasValidCashReceived ? `Bs. ${cashReceivedAmount.toFixed(2)}` : '—'}
+                                        </p>
+                                    </div>
+                                    <div className={`rounded-xl p-3 ${hasValidCashReceived && !cashPaymentIncomplete ? 'bg-green-700 text-white' : 'bg-white'}`}>
+                                        <p className={`text-xs font-bold uppercase tracking-wide ${hasValidCashReceived && !cashPaymentIncomplete ? 'text-green-100' : 'text-gray-500'}`}>Cambio</p>
+                                        <p className="mt-1 text-2xl font-black">
+                                            Bs. {cashChange.toFixed(2)}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {cashPaymentIncomplete && (
+                                    <p role={showCashPaymentError ? 'alert' : undefined} className={`mt-3 text-sm font-semibold ${showCashPaymentError ? 'text-amber-800' : 'text-green-800'}`}>
+                                        {showCashPaymentError && hasValidCashReceived
+                                            ? `Faltan Bs. ${(cartTotal - cashReceivedAmount).toFixed(2)} para completar el pago.`
+                                            : showCashPaymentError
+                                                ? 'Ingresa un monto válido.'
+                                                : 'Ingresa el monto recibido para calcular el cambio.'}
+                                    </p>
+                                )}
+                            </div>
+                        )}
 
                         {/* Mixed Payment Details */}
                         {paymentMethod === 'Mixed' && (
@@ -846,9 +954,10 @@ export default function PosTerminal() {
                             <span className="text-3xl font-black text-[#1A1A1A]">Bs. {cartTotal.toFixed(2)}</span>
                             <button 
                                 onClick={submitCheckout}
-                                className="bg-[#1A1A1A] text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-black transition-colors"
+                                disabled={cashPaymentIncomplete || isSubmittingCheckout}
+                                className="bg-[#1A1A1A] text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-black transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                             >
-                                CONFIRMAR PAGO
+                                {isSubmittingCheckout ? 'COBRANDO...' : 'CONFIRMAR PAGO'}
                             </button>
                         </div>
                     </div>
@@ -888,7 +997,7 @@ export default function PosTerminal() {
                                 <span className="font-bold text-red-600">- Bs. {totalExpenses.toFixed(2)}</span>
                             </div>
                             <div className="flex justify-between items-center py-3 bg-gray-50 px-3 rounded-lg mt-4 border border-gray-200">
-                                <span className="text-lg font-bold text-gray-900">Efectivo FÃƒÂ­sico Esperado</span>
+                                <span className="text-lg font-bold text-gray-900">Efectivo físico esperado</span>
                                 <span className="text-xl font-black text-gray-900">Bs. {expectedCash.toFixed(2)}</span>
                             </div>
                         </div>
@@ -906,7 +1015,7 @@ export default function PosTerminal() {
                                 />
                             </label>
                             <label className="block text-sm font-semibold text-gray-700">
-                                Observacion (opcional)
+                                Observación (opcional)
                                 <input
                                     type="text"
                                     value={closingNotes}
@@ -1021,7 +1130,7 @@ export default function PosTerminal() {
                         <div className="p-6 border-b border-gray-100 flex justify-between items-center">
                             <div>
                                 <h2 className="text-xl font-black text-gray-900">Pedidos de la tienda web</h2>
-                                <p className="text-sm text-gray-500">Pendientes de preparaciÃƒÂ³n, entrega o despacho.</p>
+                                <p className="text-sm text-gray-500">Pendientes de preparación, entrega o despacho.</p>
                             </div>
                             <button onClick={() => setShowWebOrdersModal(false)} className="p-2 text-gray-400 hover:text-gray-800"><X size={22} /></button>
                         </div>
@@ -1033,12 +1142,12 @@ export default function PosTerminal() {
                                     <div className="flex justify-between gap-4">
                                         <div>
                                             <p className="font-bold text-gray-900">{order.number}</p>
-                                            <p className="text-sm text-gray-600">{order.customer?.name || 'Cliente web'} Ã‚Â· {new Date(order.created_at).toLocaleString()}</p>
+                                            <p className="text-sm text-gray-600">{order.customer?.name || 'Cliente web'} · {new Date(order.created_at).toLocaleString()}</p>
                                         </div>
                                         <span className="h-fit text-xs font-bold bg-white border border-orange-200 text-orange-700 px-2 py-1 rounded-full">{order.status}</span>
                                     </div>
                                     <ul className="mt-3 text-sm text-gray-700 space-y-1">
-                                        {order.lines?.map((line: any) => <li key={line.id}>{line.quantity_ordered} Ãƒâ€” {line.variant?.product?.name || 'Producto'}</li>)}
+                                        {order.lines?.map((line: any) => <li key={line.id}>{line.quantity_ordered} × {line.variant?.product?.name || 'Producto'}</li>)}
                                     </ul>
                                 </div>
                             ))}
@@ -1068,16 +1177,28 @@ export default function PosTerminal() {
                         <h3 className="text-2xl font-black text-gray-900 mb-2">
                             {successTicketData?.message}
                         </h3>
-                        <p className="text-gray-500 mb-6">
-                            Total de la adiciÃƒÂ³n: Bs. {successTicketData?.total.toFixed(2)}
+                        <p className="text-gray-500 mb-4">
+                            {successTicketData?.editing ? 'Total de la adición' : 'Total cobrado'}: Bs. {successTicketData?.total.toFixed(2)}
                         </p>
+                        {successTicketData?.payment_method === 'Cash' && (
+                            <div className="mb-6 grid grid-cols-2 gap-3 rounded-2xl bg-green-50 p-4 text-left">
+                                <div>
+                                    <p className="text-xs font-bold uppercase tracking-wide text-green-700">Recibido</p>
+                                    <p className="mt-1 text-lg font-black text-green-950">Bs. {Number(successTicketData?.cash_received || 0).toFixed(2)}</p>
+                                </div>
+                                <div>
+                                    <p className="text-xs font-bold uppercase tracking-wide text-green-700">Cambio entregado</p>
+                                    <p className="mt-1 text-2xl font-black text-green-950">Bs. {Number(successTicketData?.change_due || 0).toFixed(2)}</p>
+                                </div>
+                            </div>
+                        )}
                         <div className="space-y-3">
                             <button 
                                 onClick={() => setShowSuccessModal(false)}
                                 className="w-full py-4 rounded-xl font-bold bg-black text-white hover:bg-gray-800 transition-colors flex items-center justify-center gap-2"
                             >
                                 <ReceiptText size={20} />
-                                {successTicketData?.editing ? 'Cerrar EdiciÃƒÂ³n' : 'Imprimir Recibo'}
+                                {successTicketData?.editing ? 'Cerrar Edición' : 'Imprimir Recibo'}
                             </button>
                             {!successTicketData?.editing && (
                                 <button 

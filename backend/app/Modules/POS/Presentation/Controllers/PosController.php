@@ -77,6 +77,7 @@ class PosController extends Controller
             'payment_method' => 'required|string',
             'sales_channel' => 'required|string',
             'advertising_source' => 'nullable|string',
+            'cash_received' => 'nullable|numeric|min:0',
             'mixed_cash_amount' => 'nullable|numeric|min:0',
             'mixed_qr_amount' => 'nullable|numeric|min:0',
             'customer_id' => 'nullable|uuid',
@@ -160,6 +161,18 @@ class PosController extends Controller
                 ];
             }
 
+            $cashReceived = null;
+            $changeDue = 0;
+            if ($data['payment_method'] === 'Cash') {
+                $cashReceived = round((float) ($data['cash_received'] ?? 0), 2);
+                if ($cashReceived + 0.001 < $totalAmount) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'cash_received' => 'El efectivo recibido debe ser igual o mayor al total de la venta.',
+                    ]);
+                }
+                $changeDue = round($cashReceived - $totalAmount, 2);
+            }
+
             $ticket = PosTicketModel::create([
                 'company_id' => $session->company_id,
                 'branch_id' => $session->branch_id,
@@ -172,6 +185,8 @@ class PosController extends Controller
                 'total_amount' => $totalAmount,
                 'sales_channel' => $data['sales_channel'],
                 'advertising_source' => $data['advertising_source'] ?? null,
+                'cash_received' => $cashReceived,
+                'change_due' => $changeDue,
                 'mixed_cash_amount' => $data['mixed_cash_amount'] ?? 0,
                 'mixed_qr_amount' => $data['mixed_qr_amount'] ?? 0
             ]);
@@ -346,7 +361,12 @@ class PosController extends Controller
             return $ticket;
         });
 
-        return response()->json(['message' => 'Ticket created successfully', 'ticket_id' => $ticket->id]);
+        return response()->json([
+            'message' => 'Ticket created successfully',
+            'ticket_id' => $ticket->id,
+            'cash_received' => $ticket->cash_received,
+            'change_due' => $ticket->change_due,
+        ]);
     }
 
     public function getTickets(Request $request)
